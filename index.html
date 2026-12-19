@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" href="./icon-512.png" />
+<link rel="apple-touch-icon" href="./icon-512.png" />
+  <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaniTracker - Manajemen Kebun</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root{--bg:#0f172a;--card:#1e293b;--card2:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#10b981;--danger:#ef4444;--border:#334155}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+    body{background:var(--bg);color:var(--text);padding-bottom:84px}
+    header{background:#0b1120;padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
+    header h1{font-size:1.1rem;color:var(--accent)}
+    button{cursor:pointer;border:none;border-radius:8px;font-weight:700}
+    .btn-acc{background:var(--accent);color:#022c22;padding:8px 12px}
+    .btn{width:100%;background:var(--accent);color:#022c22;padding:10px;margin-top:10px}
+    .btn-sec{background:var(--card2);color:var(--text);padding:10px}
+    .btn-del{background:var(--danger);color:#fff;padding:5px 9px;font-size:.75rem}
+    .wrap{max-width:600px;margin:0 auto;padding:12px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .between{justify-content:space-between}
+    label{display:block;font-size:.78rem;color:var(--muted);margin:8px 0 4px}
+    input,select{width:100%;background:#0f172a;color:var(--text);border:1px solid var(--border);padding:9px;border-radius:8px}
+    .phase{display:flex;gap:8px;margin-top:8px}
+    .phase button{flex:1;padding:9px;background:#0f172a;color:var(--muted);border:1px solid var(--border)}
+    .phase button.active{background:var(--accent);color:#022c22;border-color:var(--accent)}
+    .pills{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+    .pill{padding:7px 12px;border-radius:999px;background:#0f172a;color:var(--muted);border:1px solid var(--border);white-space:nowrap}
+    .pill.active{background:var(--accent);color:#022c22;border-color:var(--accent)}
+    .item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0f172a;padding:8px 10px;border-radius:8px;margin-top:6px}
+    .badge{padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:700}
+    .ok{background:rgba(16,185,129,.2);color:#34d399}.warn{background:rgba(245,158,11,.2);color:#fbbf24}.miss{background:rgba(239,68,68,.2);color:#f87171}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .stat{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:10px}
+    .muted{color:var(--muted);font-size:.8rem}
+    .hidden{display:none!important}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .modal{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;width:100%;max-width:400px}
+    nav{position:fixed;left:0;right:0;bottom:0;background:#0b1120;border-top:1px solid var(--border);display:flex;z-index:30}
+    nav button{flex:1;background:none;color:var(--muted);padding:12px 6px;font-size:.78rem}
+    nav button.active{color:var(--accent);border-top:2px solid var(--accent)}
+    #status-bar{font-size:.72rem;color:#34d399;padding:4px 12px;background:#071a14;border-bottom:1px solid #134e4a}
+body { min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+header { padding-top: calc(12px + env(safe-area-inset-top)); }
+nav { padding-bottom: env(safe-area-inset-bottom); }
+  </style>
+</head>
+<body>
+  <div id="status-bar">Memuat skrip...</div>
+  <header>
+    <h1>🌱 TaniTracker</h1>
+    <button type="button" class="btn-acc" onclick="ttOpenModal()">+ Lahan</button>
+  </header>
+
+  <div class="wrap">
+    <section id="tab-jadwal">
+      <div class="card">
+        <div class="row between"><strong>Pilih Lahan</strong><button type="button" class="btn-del" onclick="ttDelLahan()">Hapus</button></div>
+        <div class="pills" id="pills"></div>
+        <div class="muted" id="info-lahan" style="margin-top:8px"></div>
+        <label>Fase</label>
+        <div class="phase">
+          <button type="button" id="f-veg" onclick="ttSetFase('vegetatif')">🌿 Vegetatif</button>
+          <button type="button" id="f-gen" onclick="ttSetFase('generatif')">🌸 Generatif</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between"><strong>Analisis Gap</strong><span id="gap-pct" class="badge miss">0%</span></div>
+        <div id="gap-list"></div>
+      </div>
+
+      <div class="card">
+        <strong>Catat Aplikasi</strong>
+        <label>Jenis</label><select id="inp-item"></select>
+        <div class="row">
+          <div style="flex:1"><label>Tanggal</label><input type="date" id="inp-tgl"></div>
+          <div style="flex:1"><label>Dosis</label><input type="text" id="inp-dosis" placeholder="2 gr/L"></div>
+        </div>
+        <button type="button" class="btn" onclick="ttAddLog()">Simpan Aplikasi</button>
+        <div id="log-list" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section id="tab-keuangan" class="hidden">
+      <div class="card">
+        <strong>Catat Modal</strong>
+        <label>Keterangan</label><input type="text" id="m-ket" placeholder="NPK 16-16-16">
+        <div class="row">
+          <div style="flex:1"><label>Nominal (Rp)</label><input type="number" id="m-rp" placeholder="50000"></div>
+          <div style="flex:1"><label>Tanggal</label><input type="date" id="m-tgl"></div>
+        </div>
+        <button type="button" class="btn" onclick="ttAddModal()">Simpan Modal</button>
+        <div id="m-list" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <strong>Catat Panen</strong>
+        <label>Lahan / Tanaman</label><input type="text" id="p-ket" placeholder="Cabai">
+        <div class="row">
+          <div style="flex:1"><label>Kg</label><input type="number" step="0.1" id="p-kg" placeholder="5"></div>
+          <div style="flex:1"><label>Harga/kg</label><input type="number" id="p-hrg" placeholder="30000"></div>
+        </div>
+        <button type="button" class="btn" onclick="ttAddPanen()">Simpan Panen</button>
+        <div id="p-list" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section id="tab-ringkasan" class="hidden">
+      <div class="card">
+        <strong>Ringkasan</strong>
+        <div class="grid" style="margin-top:8px">
+          <div class="stat"><div class="muted">Modal</div><div id="s-m">Rp 0</div></div>
+          <div class="stat"><div class="muted">Panen</div><div id="s-p">Rp 0</div></div>
+          <div class="stat"><div class="muted">Laba/Rugi</div><div id="s-l">Rp 0</div></div>
+          <div class="stat"><div class="muted">ROI</div><div id="s-r">0%</div></div>
+        </div>
+        <button type="button" class="btn btn-sec" style="margin-top:10px" onclick="ttReset()">Reset Data Lokal</button>
+      </div>
+    </section>
+  </div>
+
+  <nav>
+    <button type="button" id="nav-jadwal" class="active" onclick="ttTab('jadwal')">📅 Jadwal</button>
+    <button type="button" id="nav-keuangan" onclick="ttTab('keuangan')">💰 Modal</button>
+    <button type="button" id="nav-ringkasan" onclick="ttTab('ringkasan')">📊 Ringkasan</button>
+  </nav>
+
+  <div class="modal-bg hidden" id="modal-bg">
+    <div class="modal">
+      <strong>Tambah Lahan</strong>
+      <label>Nama</label><input type="text" id="n-nama" placeholder="Bedeng Sawi A">
+      <label>Jenis</label>
+      <select id="n-jenis">
+        <option>Cabai</option><option>Tomat</option><option>Paprika</option><option>Timun</option><option>Terong</option><option>Stroberi</option>
+        <option>Sawi</option><option>Pakcoy</option><option>Kangkung</option><option>Bayam</option><option>Buncis</option><option>Kacang Panjang</option>
+      </select>
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="btn-sec" style="flex:1" onclick="ttCloseModal()">Batal</button>
+        <button type="button" class="btn-acc" style="flex:1" onclick="ttSaveLahan()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.onerror = function(msg, line){
+      var sb = document.getElementById("status-bar");
+      if(sb){ sb.style.color="#f87171"; sb.textContent="Error: "+msg+" (baris "+line+")"; }
+    };
+    const ITEMS = ["NPK 16-16-16","Ultradap","KNO3 Merah","KNO3 Putih","MKP","Urea","ZA","ZK","SP-36","Karate Boron","Antracol","Nordox","Amistartop"];
+    const CAT = {Cabai:"buah",Tomat:"buah",Paprika:"buah",Timun:"buah",Terong:"buah",Stroberi:"buah",Sawi:"daun",Pakcoy:"daun",Kangkung:"daun",Bayam:"daun",Buncis:"kacang","Kacang Panjang":"kacang"};
+    const REC = {
+      buah:{vegetatif:[{i:"NPK 16-16-16",t:2},{i:"Ultradap",t:2},{i:"Antracol",t:2}],generatif:[{i:"MKP",t:2},{i:"KNO3 Putih",t:2},{i:"Karate Boron",t:1},{i:"Amistartop",t:2}]},
+      daun:{vegetatif:[{i:"Urea",t:2},{i:"ZA",t:1},{i:"NPK 16-16-16",t:2},{i:"SP-36",t:1}],generatif:[{i:"NPK 16-16-16",t:1},{i:"Antracol",t:1}]},
+      kacang:{vegetatif:[{i:"SP-36",t:1},{i:"Urea",t:1},{i:"NPK 16-16-16",t:2}],generatif:[{i:"ZK",t:2},{i:"MKP",t:2},{i:"Karate Boron",t:1}]}
+    };
+    const today = () => new Date().toISOString().slice(0,10);
+    const rp = n => "Rp " + Number(n||0).toLocaleString("id-ID");
+    let mem = {active:"l1",lahan:[{id:"l1",nama:"Bedeng Cabai A",jenis:"Cabai",fase:"vegetatif"}],logs:[],modal:[],panen:[]};
+    try{
+      const s = JSON.parse(localStorage.getItem("tt_v1")||"null");
+      if(s && s.lahan && s.lahan.length) mem = Object.assign(mem, s);
+    }catch(e){}
+    function save(){ try{ localStorage.setItem("tt_v1", JSON.stringify(mem)); }catch(e){} }
+    function cur(){ return mem.lahan.find(x=>x.id===mem.active) || mem.lahan[0]; }
+    function ttTab(t){
+      ["jadwal","keuangan","ringkasan"].forEach(k=>{
+        document.getElementById("tab-"+k).classList.toggle("hidden", k!==t);
+        document.getElementById("nav-"+k).classList.toggle("active", k===t);
+      });
+      render();
+    }
+    function ttOpenModal(){ document.getElementById("modal-bg").classList.remove("hidden"); }
+    function ttCloseModal(){ document.getElementById("modal-bg").classList.add("hidden"); }
+    function ttSaveLahan(){
+      const nama = document.getElementById("n-nama").value.trim();
+      if(!nama) return;
+      const id = "l"+Date.now();
+      mem.lahan.push({id,nama,jenis:document.getElementById("n-jenis").value,fase:"vegetatif"});
+      mem.active = id; document.getElementById("n-nama").value=""; ttCloseModal(); save(); render();
+    }
+    function ttPick(id){ mem.active=id; save(); render(); }
+    function ttDelLahan(){
+      if(mem.lahan.length<=1) return;
+      const c=cur(); mem.logs=mem.logs.filter(x=>x.lid!==c.id);
+      mem.lahan=mem.lahan.filter(x=>x.id!==c.id); mem.active=mem.lahan[0].id; save(); render();
+    }
+    function ttSetFase(f){ cur().fase=f; save(); render(); }
+    function ttAddLog(){
+      const c=cur();
+      mem.logs.unshift({id:Date.now(),lid:c.id,fase:c.fase,item:document.getElementById("inp-item").value,tgl:document.getElementById("inp-tgl").value||today(),dosis:document.getElementById("inp-dosis").value.trim()||"-"});
+      document.getElementById("inp-dosis").value=""; save(); render();
+    }
+    function ttDelLog(id){ mem.logs=mem.logs.filter(x=>x.id!==id); save(); render(); }
+    function ttAddModal(){
+      const ket=document.getElementById("m-ket").value.trim(), nominal=Number(document.getElementById("m-rp").value);
+      if(!ket||!nominal) return;
+      mem.modal.unshift({id:Date.now(),ket,nominal,tgl:document.getElementById("m-tgl").value||today()});
+      document.getElementById("m-ket").value=""; document.getElementById("m-rp").value=""; save(); render();
+    }
+    function ttDelModal(id){ mem.modal=mem.modal.filter(x=>x.id!==id); save(); render(); }
+    function ttAddPanen(){
+      const ket=document.getElementById("p-ket").value.trim(), kg=Number(document.getElementById("p-kg").value), hrg=Number(document.getElementById("p-hrg").value);
+      if(!ket||!kg||!hrg) return;
+      mem.panen.unshift({id:Date.now(),ket,kg,hrg,total:kg*hrg,tgl:today()});
+      document.getElementById("p-ket").value=""; document.getElementById("p-kg").value=""; document.getElementById("p-hrg").value=""; save(); render();
+    }
+    function ttDelPanen(id){ mem.panen=mem.panen.filter(x=>x.id!==id); save(); render(); }
+    function ttReset(){ try{localStorage.removeItem("tt_v1");}catch(e){} mem={active:"l1",lahan:[{id:"l1",nama:"Bedeng Cabai A",jenis:"Cabai",fase:"vegetatif"}],logs:[],modal:[],panen:[]}; render(); }
+    function render(){
+      const c=cur();
+      document.getElementById("pills").innerHTML=mem.lahan.map(l=>`<button type="button" class="pill ${l.id===c.id?'active':''}" onclick="ttPick('${l.id}')">${l.nama}</button>`).join("");
+      document.getElementById("info-lahan").textContent=`Tanaman: ${c.jenis} • Fase: ${c.fase}`;
+      document.getElementById("f-veg").classList.toggle("active",c.fase==="vegetatif");
+      document.getElementById("f-gen").classList.toggle("active",c.fase==="generatif");
+      const rec=(REC[CAT[c.jenis]||"buah"][c.fase])||[];
+      const logs=mem.logs.filter(x=>x.lid===c.id&&x.fase===c.fase);
+      let done=0,tot=0;
+      document.getElementById("gap-list").innerHTML=rec.map(r=>{
+        const cnt=logs.filter(x=>x.item===r.i).length; done+=Math.min(cnt,r.t); tot+=r.t;
+        const cls=cnt>=r.t?"ok":cnt>0?"warn":"miss";
+        const lbl=cnt>=r.t?"Lengkap":cnt>0?`Kurang (${cnt}/${r.t})`:"Belum";
+        return `<div class="item"><strong>${r.i}</strong><span class="badge ${cls}">${lbl}</span></div>`;
+      }).join("");
+      const pct=tot?Math.round(done/tot*100):0;
+      const gp=document.getElementById("gap-pct"); gp.textContent=pct+"%"; gp.className="badge "+(pct===100?"ok":pct>0?"warn":"miss");
+      document.getElementById("log-list").innerHTML=mem.logs.filter(x=>x.lid===c.id).map(x=>`<div class="item"><div><strong>${x.item}</strong> (${x.fase})<br><span class="muted">${x.tgl} • ${x.dosis}</span></div><button type="button" class="btn-del" onclick="ttDelLog(${x.id})">×</button></div>`).join("");
+      document.getElementById("m-list").innerHTML=mem.modal.map(x=>`<div class="item"><div><strong>${x.ket}</strong><br><span class="muted">${x.tgl}</span></div><div class="row"><span>${rp(x.nominal)}</span><button type="button" class="btn-del" onclick="ttDelModal(${x.id})">×</button></div></div>`).join("");
+      document.getElementById("p-list").innerHTML=mem.panen.map(x=>`<div class="item"><div><strong>${x.ket}</strong><br><span class="muted">${x.kg}kg × ${rp(x.hrg)}</span></div><div class="row"><span>${rp(x.total)}</span><button type="button" class="btn-del" onclick="ttDelPanen(${x.id})">×</button></div></div>`).join("");
+      const tm=mem.modal.reduce((a,b)=>a+b.nominal,0), tp=mem.panen.reduce((a,b)=>a+b.total,0), lb=tp-tm;
+      document.getElementById("s-m").textContent=rp(tm); document.getElementById("s-p").textContent=rp(tp);
+      document.getElementById("s-l").textContent=rp(lb); document.getElementById("s-r").textContent=(tm?((lb/tm)*100).toFixed(1):0)+"%";
+    }
+    document.getElementById("inp-item").innerHTML=ITEMS.map(i=>`<option>${i}</option>`).join("");
+    document.getElementById("inp-tgl").value=today(); document.getElementById("m-tgl").value=today();
+    render();
+    document.getElementById("status-bar").textContent="JS OK • Siap dipakai";
+  </script>
+</body>
+</html>
